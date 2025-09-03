@@ -1,5 +1,6 @@
 import * as vscode from "vscode";
 import { Filter, Group } from "./utils";
+import { isLogFile } from "./settings";
 
 //Provide virtual documents as a strings that only contain lines matching shown filters.
 //These virtual documents have uris of the form "focus:<original uri>" where
@@ -15,6 +16,12 @@ export class FocusProvider implements vscode.TextDocumentContentProvider {
   //open the original document specified by the uri and return the focused version of its text
   async provideTextDocumentContent(uri: vscode.Uri): Promise<string> {
     let originalUri = vscode.Uri.parse(uri.path);
+    
+    // Check if the original file matches logAnalysis.logFiles configuration
+    if (!isLogFile(originalUri)) {
+      return "Focus mode is only available for files matching logAnalysis.logFiles configuration.";
+    }
+    
     let sourceCode = await vscode.workspace.openTextDocument(originalUri);
 
     const { positiveCount } = this.countFilters();

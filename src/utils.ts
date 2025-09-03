@@ -2,6 +2,7 @@ import * as vscode from "vscode";
 
 // One filter corresponds to one line in the configuration file
 export type Filter = {
+  name: string; // display name for the filter
   isHighlighted: boolean; // if the matching lines will be highlighted
   isShown: boolean; //if the matching lines will be kept in focus mode
   isExclude: boolean; // if the matching lines will be excluded
@@ -25,6 +26,40 @@ export type Project = {
   name: string;
   id: string;
   selected: boolean;
+};
+
+// VSCode workspace configuration types for logAnalysis
+export type LogAnalysisPattern = {
+  name: string;
+  regex: string;
+  color: string;
+  backgroundColor?: string;
+  severity: 'error' | 'warning' | 'info' | 'debug';
+};
+
+export type LogAnalysisFilter = {
+  name: string;
+  regex: string;
+  caseSensitive: boolean;
+  enabled: boolean;
+};
+
+export type LogAnalysisConfig = {
+  logFiles?: string[];
+  patterns?: LogAnalysisPattern[];
+  filters?: LogAnalysisFilter[];
+  analysis?: {
+    autoAnalyze?: boolean;
+    maxFileSize?: string;
+    refreshInterval?: number;
+    highlightMatches?: boolean;
+    showLineNumbers?: boolean;
+    wordWrap?: boolean;
+  };
+  statistics?: {
+    enabled?: boolean;
+    trackPatterns?: string[];
+  };
 };
 
 export function generateRandomColor(isExclude: boolean = false): string {
