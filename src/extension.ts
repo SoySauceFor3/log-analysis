@@ -98,6 +98,17 @@ export function activate(context: vscode.ExtensionContext) {
     });
   context.subscriptions.push(disposableOnDidChangeActiveTextEditor);
 
+  // Listen for configuration changes to refresh VSCode-based settings
+  var disposableOnDidChangeConfiguration = 
+    vscode.workspace.onDidChangeConfiguration((event) => {
+      if (event.affectsConfiguration('logAnalysis')) {
+        refreshSettings(state);
+        updateExplorerTitle(view, state);
+        vscode.window.showInformationMessage('Log Analysis configuration updated');
+      }
+    });
+  context.subscriptions.push(disposableOnDidChangeConfiguration);
+
   //register commands
   let disposableAddProject = vscode.commands.registerCommand(
     "log-analysis.addProject",

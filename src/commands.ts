@@ -1,6 +1,6 @@
 import * as vscode from "vscode";
 import { State } from "./extension";
-import { readSettings, saveSettings } from "./settings";
+import { readSettings, saveSettings, isLogFile } from "./settings";
 import {
   Filter,
   generateRandomColor,
@@ -19,6 +19,11 @@ export function applyHighlight(
   state.decorations = [];
 
   editors.forEach((editor) => {
+    // Only apply highlighting to files that match logAnalysis.logFiles configuration
+    if (!isLogFile(editor.document.uri)) {
+      return;
+    }
+
     let sourceCode = editor.document.getText();
     const sourceCodeArr = sourceCode.split("\n");
 
@@ -92,6 +97,15 @@ export function turnOnFocusMode(state: State) {
   if (!editor) {
     return;
   }
+
+  // Check if the current file matches logAnalysis.logFiles configuration
+  if (!isLogFile(editor.document.uri)) {
+    vscode.window.showInformationMessage(
+      "Focus mode is only available for files matching logAnalysis.logFiles configuration."
+    );
+    return;
+  }
+
   let escapedUri = editor.document.uri.toString();
   if (escapedUri.startsWith("focus:")) {
     //avoid creating nested focus mode documents
@@ -134,51 +148,93 @@ export function addFilter(treeItem: vscode.TreeItem, state: State) {
 
       vscode.window
         .showInputBox({
-          prompt: "[FILTER] Type a regex for that filter",
+          prompt: "[FILTER] Type a name for this filter",
           ignoreFocusOut: false,
         })
-        .then((regexStr) => {
-          if (!regexStr) {
+        .then((name) => {
+          if (!name) {
             return;
           }
-          const group = state.groups.find((group) => group.id === treeItem.id);
-          const id = `${Math.random()}`;
-          const isExclude = selected === "Add an exclude filter";
-          const color = generateRandomColor(isExclude);
-          const filter: Filter = {
-            isHighlighted: true,
-            isShown: true,
-            regex: new RegExp(regexStr),
-            color: color,
-            id,
-            iconPath: generateSvgUri(color, true, isExclude),
-            count: 0,
-            isExclude: isExclude,
-          };
-          group!.filters.push(filter);
-          refreshEditors(state);
+
+          vscode.window
+            .showInputBox({
+              prompt: "[FILTER] Type a regex for that filter",
+              ignoreFocusOut: false,
+            })
+            .then((regexStr) => {
+              if (!regexStr) {
+                return;
+              }
+              const group = state.groups.find((group) => group.id === treeItem.id);
+              const id = `${Math.random()}`;
+              const isExclude = selected === "Add an exclude filter";
+              const color = generateRandomColor(isExclude);
+              const filter: Filter = {
+                name: name,
+                isHighlighted: true,
+                isShown: true,
+                regex: new RegExp(regexStr),
+                color: color,
+                id,
+                iconPath: generateSvgUri(color, true, isExclude),
+                count: 0,
+                isExclude: isExclude,
+              };
+              group!.filters.push(filter);
+              refreshEditors(state);
+            });
         });
     });
 }
 
 export function editFilter(treeItem: vscode.TreeItem, state: State) {
+  // Find the current filter to get current values
+  let currentFilter: Filter | undefined;
+  for (const group of state.groups) {
+    currentFilter = group.filters.find((filter) => filter.id === treeItem.id);
+    if (currentFilter) {
+      break;
+    }
+  }
+
+  if (!currentFilter) {
+    vscode.window.showErrorMessage("Filter not found");
+    return;
+  }
+
+  // First ask for the name
   vscode.window
     .showInputBox({
-      prompt: "[FILTER] Type a new regex",
+      prompt: "[FILTER] Edit filter name",
+      value: currentFilter.name,
       ignoreFocusOut: false,
     })
-    .then((regexStr) => {
-      if (regexStr === undefined) {
+    .then((name) => {
+      if (name === undefined) {
         return;
       }
-      const id = treeItem.id;
-      state.groups.map((group) => {
-        const filter = group.filters.find((filter) => filter.id === id);
-        if (filter !== undefined) {
-          filter.regex = new RegExp(regexStr);
-        }
-      });
-      refreshEditors(state);
+      
+      // Then ask for the regex
+      vscode.window
+        .showInputBox({
+          prompt: "[FILTER] Edit regex pattern",
+          value: currentFilter!.regex.source,
+          ignoreFocusOut: false,
+        })
+        .then((regexStr) => {
+          if (regexStr === undefined) {
+            return;
+          }
+          const id = treeItem.id;
+          state.groups.map((group) => {
+            const filter = group.filters.find((filter) => filter.id === id);
+            if (filter !== undefined) {
+              filter.name = name;
+              filter.regex = new RegExp(regexStr);
+            }
+          });
+          refreshEditors(state);
+        });
     });
 }
 
@@ -225,17 +281,21 @@ export function refreshEditors(state: State) {
   vscode.window.visibleTextEditors.forEach((editor) => {
     let escapedUri = editor.document.uri.toString();
     if (escapedUri.startsWith("focus:")) {
-      state.focusProvider.refresh(editor.document.uri);
-      let focusDecorationType = vscode.window.createTextEditorDecorationType({
-        before: {
-          contentText: ">>>>>>>focus mode<<<<<<<",
-          color: "#888888",
-        },
-      });
-      let focusDecorationRangeArray = [
-        new vscode.Range(new vscode.Position(0, 0), new vscode.Position(1, 0)),
-      ];
-      editor.setDecorations(focusDecorationType, focusDecorationRangeArray);
+      // Check if the underlying file (after removing focus: prefix) is a log file
+      const originalUri = vscode.Uri.parse(escapedUri.substring("focus:".length));
+      if (isLogFile(originalUri)) {
+        state.focusProvider.refresh(editor.document.uri);
+        let focusDecorationType = vscode.window.createTextEditorDecorationType({
+          before: {
+            contentText: ">>>>>>>focus mode<<<<<<<",
+            color: "#888888",
+          },
+        });
+        let focusDecorationRangeArray = [
+          new vscode.Range(new vscode.Position(0, 0), new vscode.Position(1, 0)),
+        ];
+        editor.setDecorations(focusDecorationType, focusDecorationRangeArray);
+      }
     }
   });
   applyHighlight(state, vscode.window.visibleTextEditors);

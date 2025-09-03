@@ -86,15 +86,16 @@ export class GroupItem extends vscode.TreeItem {
 //represents a filter as one row in the sidebar
 export class FilterItem extends vscode.TreeItem {
   constructor(filter: Filter) {
-    super(filter.regex.toString(), vscode.TreeItemCollapsibleState.None);
+    super(filter.name || filter.regex.toString(), vscode.TreeItemCollapsibleState.None);
     this.contextValue = 'f-unlit-invisible';
     this.update(filter);
   }
 
   update(filter: Filter) {
-    this.label = filter.regex.toString();
+    this.label = filter.name || filter.regex.toString();
     this.id = filter.id;
     this.iconPath = filter.iconPath;
+    this.tooltip = `${filter.name || 'Filter'}\nRegex: ${filter.regex.toString()}`;
 
     if (filter.isHighlighted) {
       if (filter.isShown) {

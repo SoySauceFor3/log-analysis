@@ -9,6 +9,7 @@ This extension is inspired by [textAnalysisTool.NET](https://textanalysistool.gi
 - Highlight lines that match the filters
 - Focus mode: hide lines that don't match your filters
 - Import and export filters
+- **VSCode Configuration Support**: Define patterns and filters directly in your `.vscode/settings.json` file for project-specific log analysis
 
 ## Usage
 
@@ -20,11 +21,12 @@ The focus mode is implemented as a virtual document (read-only), and the origina
 
 This extension creates a tab "FILTERS" in the explorer sidebar. This tab holds all the filters created and allows for filter management.
 ![filter](https://raw.githubusercontent.com/SoySauceFor3/log-analysis/main/image/filter.png)  
-Each line in the tab contains one filter. The filled/unfilled circle represents the color of the filter and whether the highlight is applied to documents. The text represents the regex of the filter. And the number in smaller font, if there is one, represents the number of lines that match the regex in the active editor.  
-For each filter, there are four attributes:
+Each line in the tab contains one filter. The filled/unfilled circle represents the color of the filter and whether the highlight is applied to documents. The text represents the **name** of the filter (hover to see the regex pattern). And the number in smaller font, if there is one, represents the number of lines that match the regex in the active editor.  
+For each filter, there are these attributes:
 
+- Name: a descriptive name for the filter (you can edit both name and regex by clicking the pencil icon)
 - Color: the color is generated randomly, but if you don't like it, you can generate a new filter.
-- Regex: you can change the regex by click the pencil icon.
+- Regex: the regular expression pattern (visible on hover over the filter name)
 - isHighlighted: If true, the lines that matches the regex will be highlighted with the filter's color. If false, this filter will be ignored for color highlighting. You can toggle this attribute by clicking the paint bucket icon.
 - isShown: Used in focus mode. If true, the lines that matches the regex will be kept; If false, the lines will be removed, unless other filters keep the line. You can toggle this attribute by clicking the eye icon.  
   If one line matches multiple regex, because the highlight will overwrite themselves, the final color is not deterministic. However, the line is still counted in all the filters.
@@ -36,6 +38,74 @@ You can use `log-analysis.turnOnFocusMode` command to activate focus mode for th
 ### Import and Export
 
 The filters can be imported and exported as json files. Related commands are `log-analysis.exportFilters` and `log-analysis.importFilters` and the ... icon on the top of the tab can achieve the same goal.
+
+## VSCode Configuration Support
+
+You can now define log analysis patterns and filters directly in your VSCode workspace settings (`.vscode/settings.json`). This allows for project-specific configurations that are automatically loaded when the extension starts.
+
+### Configuration Options
+
+Add the following configuration to your `.vscode/settings.json` file:
+
+```json
+{
+  "logAnalysis.logFiles": [
+    "${workspaceFolder}/logs/app.log",
+    "${workspaceFolder}/logs/*.log"
+  ],
+  "logAnalysis.patterns": [
+    {
+      "name": "Error Messages",
+      "regex": "\\[error\\]|ERROR",
+      "color": "#ff4444",
+      "backgroundColor": "#331111",
+      "severity": "error"
+    },
+    {
+      "name": "Warning Messages", 
+      "regex": "\\[warn\\]|WARNING",
+      "color": "#ffaa44",
+      "backgroundColor": "#332211",
+      "severity": "warning"
+    }
+  ],
+  "logAnalysis.filters": [
+    {
+      "name": "All Errors",
+      "regex": "\\[error\\]|ERROR|Failed|failed",
+      "caseSensitive": false,
+      "enabled": true
+    }
+  ],
+  "logAnalysis.analysis": {
+    "autoAnalyze": true,
+    "maxFileSize": "50MB",
+    "refreshInterval": 2000,
+    "highlightMatches": true,
+    "showLineNumbers": true,
+    "wordWrap": true
+  },
+  "logAnalysis.statistics": {
+    "enabled": true,
+    "trackPatterns": [
+      "\\[error\\]",
+      "\\[warn\\]"
+    ]
+  }
+}
+```
+
+### Configuration Properties
+
+- **`logAnalysis.logFiles`**: Array of log file paths to analyze (supports VSCode variables like `${workspaceFolder}`). **Only files matching these patterns will be processed by the extension.**
+- **`logAnalysis.patterns`**: Array of highlighting patterns with colors and severity levels
+- **`logAnalysis.filters`**: Array of filters for log analysis and debugging
+- **`logAnalysis.analysis`**: Analysis behavior settings
+- **`logAnalysis.statistics`**: Statistics collection settings
+
+When VSCode configuration is present, it will be automatically merged with your existing filter projects and appear as a "VSCode Configuration" project in the extension.
+
+**Important**: When `logAnalysis.logFiles` is configured, the extension will **only** apply highlighting and focus mode to files that match the specified patterns. This allows for targeted log analysis and improved performance by avoiding processing of non-log files.
 
 ## Handling Huge Files
 

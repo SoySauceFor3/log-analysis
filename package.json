@@ -231,6 +231,142 @@
           "icon": "$(preview)"
         }
       ]
+    },
+    "configuration": {
+      "title": "Log Analysis",
+      "properties": {
+        "logAnalysis.logFiles": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [],
+          "description": "Array of log file paths to analyze. Supports VSCode variables like ${workspaceFolder}.",
+          "examples": [
+            ["${workspaceFolder}/logs/app.log"],
+            ["${workspaceFolder}/logs/*.log", "${workspaceFolder}/logs/error*.log"]
+          ]
+        },
+        "logAnalysis.patterns": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "description": "Display name for the pattern"
+              },
+              "regex": {
+                "type": "string",
+                "description": "Regular expression pattern to match log lines"
+              },
+              "color": {
+                "type": "string",
+                "description": "Foreground color for matches (CSS color format)",
+                "default": "#ffffff"
+              },
+              "backgroundColor": {
+                "type": "string",
+                "description": "Background color for matches (CSS color format)"
+              },
+              "severity": {
+                "type": "string",
+                "enum": ["error", "warning", "info", "debug"],
+                "description": "Severity level of the pattern"
+              }
+            },
+            "required": ["name", "regex", "color", "severity"]
+          },
+          "default": [],
+          "description": "Array of patterns for syntax highlighting and categorization"
+        },
+        "logAnalysis.filters": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "description": "Display name for the filter"
+              },
+              "regex": {
+                "type": "string",
+                "description": "Regular expression pattern to filter log lines"
+              },
+              "caseSensitive": {
+                "type": "boolean",
+                "default": false,
+                "description": "Whether the filter is case sensitive"
+              },
+              "enabled": {
+                "type": "boolean",
+                "default": true,
+                "description": "Whether the filter is enabled by default"
+              }
+            },
+            "required": ["name", "regex"]
+          },
+          "default": [],
+          "description": "Array of filters for log analysis and debugging"
+        },
+        "logAnalysis.analysis": {
+          "type": "object",
+          "properties": {
+            "autoAnalyze": {
+              "type": "boolean",
+              "default": true,
+              "description": "Whether to automatically analyze log files when opened"
+            },
+            "maxFileSize": {
+              "type": "string",
+              "default": "50MB",
+              "description": "Maximum file size to analyze (e.g., '50MB', '100KB')"
+            },
+            "refreshInterval": {
+              "type": "number",
+              "default": 2000,
+              "description": "Interval in milliseconds to refresh log analysis"
+            },
+            "highlightMatches": {
+              "type": "boolean",
+              "default": true,
+              "description": "Whether to highlight pattern matches in the editor"
+            },
+            "showLineNumbers": {
+              "type": "boolean",
+              "default": true,
+              "description": "Whether to show line numbers in analysis views"
+            },
+            "wordWrap": {
+              "type": "boolean",
+              "default": true,
+              "description": "Whether to enable word wrapping in analysis views"
+            }
+          },
+          "default": {},
+          "description": "Analysis behavior settings"
+        },
+        "logAnalysis.statistics": {
+          "type": "object",
+          "properties": {
+            "enabled": {
+              "type": "boolean",
+              "default": true,
+              "description": "Whether to enable statistics collection"
+            },
+            "trackPatterns": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "default": [],
+              "description": "Array of regex patterns to track for statistics"
+            }
+          },
+          "default": {},
+          "description": "Statistics collection settings"
+        }
+      }
     }
   },
   "scripts": {
